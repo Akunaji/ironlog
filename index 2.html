@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Iron Log">
+<meta name="theme-color" content="#0d0d1a">
+<title>Iron Log</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; background: #0a0a0f; color: #e8e0d0; font-family: 'Courier New', monospace; padding-bottom: 60px; }
+
+/* Header */
+.header { background: #0d0d1a; border-bottom: 1px solid #1a1a2e; padding: 16px 20px 0; position: sticky; top: 0; z-index: 10; }
+.header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.brand { font-size: 10px; letter-spacing: 4px; color: #4a9eff; text-transform: uppercase; margin-bottom: 2px; }
+.title { font-size: 18px; font-weight: bold; }
+.date-text { font-size: 11px; color: #4a9eff; text-align: right; }
+.nav { display: flex; }
+.nav-btn { background: transparent; color: #555; border: none; padding: 8px 20px; font-family: inherit; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; cursor: pointer; font-weight: bold; border-radius: 6px 6px 0 0; }
+.nav-btn.active { background: #4a9eff; color: #0a0a0f; }
+
+/* Content */
+.page { display: none; padding: 20px; max-width: 600px; margin: 0 auto; }
+.page.active { display: block; }
+.label { font-size: 10px; letter-spacing: 3px; color: #555; margin-bottom: 10px; text-transform: uppercase; }
+.section { margin-bottom: 20px; }
+
+/* Pills */
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { padding: 7px 14px; border-radius: 4px; border: 1px solid #1e1e1e; background: #0f0f0f; color: #888; font-family: inherit; font-size: 12px; cursor: pointer; letter-spacing: 1px; transition: all 0.15s; }
+.pill:active { opacity: 0.7; }
+.pill.sel-blue { border-color: #4a9eff !important; background: #0d1b2e !important; color: #4a9eff !important; }
+.pill.sel-orange { border-color: #ff6b35 !important; background: #1f0e06 !important; color: #ff6b35 !important; font-weight: bold; font-size: 13px; padding: 10px 18px; border-radius: 6px; }
+.pill.sel-gold { border-color: #c8a96e !important; background: #1a1508 !important; color: #c8a96e !important; }
+.pill.dim { color: #333; }
+
+/* Machine chips */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip { position: relative; display: inline-flex; align-items: center; }
+.chip-btn { padding: 7px 26px 7px 12px; border-radius: 4px; border: 1px solid #1e1e1e; background: #0f0f0f; color: #666; font-family: inherit; font-size: 12px; cursor: pointer; }
+.chip-btn.sel { border-color: #c8a96e; background: #1a1508; color: #c8a96e; }
+.chip-btn.del { border-color: #5c1010; background: #1a0505; color: #ff6666; padding-right: 34px; }
+.chip-x { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #333; font-size: 15px; cursor: pointer; padding: 0 2px; line-height: 1; }
+.chip-confirm { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; background: #5c1010; border: none; color: #ff4444; border-radius: 0 4px 4px 0; cursor: pointer; font-size: 12px; }
+
+/* Inputs */
+.text-inp { width: 100%; padding: 12px 14px; background: #0f0f0f; border: 1px solid #1e1e1e; border-radius: 4px; color: #e8e0d0; font-family: inherit; font-size: 14px; outline: none; }
+.text-inp::placeholder { color: #333; }
+.set-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+.set-num { font-size: 11px; color: #333; width: 16px; text-align: center; flex-shrink: 0; }
+.num-inp { flex: 1; padding: 12px 6px; background: #0f0f0f; border: 1px solid #1e1e1e; border-radius: 4px; color: #e8e0d0; font-family: inherit; font-size: 18px; text-align: center; outline: none; }
+.num-inp::placeholder { color: #222; }
+.sep { color: #333; flex-shrink: 0; font-size: 16px; }
+.rm-set { background: none; border: none; color: #2a2a2a; cursor: pointer; font-size: 22px; padding: 0 2px; flex-shrink: 0; }
+
+/* Buttons */
+.btn-dashed { background: none; border: 1px dashed #1e1e1e; color: #444; padding: 10px 0; width: 100%; font-family: inherit; font-size: 11px; cursor: pointer; border-radius: 4px; letter-spacing: 2px; margin-bottom: 12px; }
+.btn-save { width: 100%; padding: 16px; background: linear-gradient(135deg, #4a9eff, #2563eb); border: none; border-radius: 6px; color: #fff; font-family: inherit; font-size: 14px; font-weight: bold; letter-spacing: 3px; cursor: pointer; text-transform: uppercase; }
+.btn-save.ok { background: #0d2a0d !important; border: 1px solid #1a5c1a; color: #4caf50; }
+
+/* Toast */
+#toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #0d2a0d; border: 1px solid #1a5c1a; color: #4caf50; padding: 10px 24px; border-radius: 20px; font-family: inherit; font-size: 12px; letter-spacing: 2px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999; white-space: nowrap; }
+#toast.show { opacity: 1; }
+#toast.err { background: #2a0a0a; border-color: #5c1010; color: #ff6666; }
+
+/* Entry cards */
+.ecard { background: #0f0f0f; border: 1px solid #1a1a1a; border-radius: 6px; padding: 10px 14px; margin-bottom: 6px; }
+.ehead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.ename { font-size: 13px; color: #c8a96e; font-weight: bold; }
+.emeta { display: flex; align-items: center; gap: 8px; }
+.etime { font-size: 10px; color: #333; }
+.edel { background: none; border: none; color: #2a2a2a; cursor: pointer; font-size: 16px; padding: 0; }
+.stags { display: flex; gap: 6px; flex-wrap: wrap; }
+.stag { background: #161616; border: 1px solid #1e1e1e; border-radius: 3px; padding: 3px 10px; font-size: 12px; color: #777; }
+
+/* History */
+.hblock { margin-bottom: 24px; }
+.hhead { display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid #1a1a1a; margin-bottom: 10px; }
+.hday { font-size: 13px; color: #4a9eff; letter-spacing: 1px; }
+.hdate { font-size: 11px; color: #444; }
+.hgroup { font-size: 10px; color: #ff6b35; letter-spacing: 2px; margin-bottom: 6px; text-transform: uppercase; margin-top: 10px; }
+.hrow { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #111; align-items: center; }
+.hmachine { font-size: 13px; color: #aaa; }
+.hsets { display: flex; gap: 6px; flex-wrap: wrap; }
+.hset { font-size: 11px; color: #555; }
+.empty { text-align: center; padding: 60px 20px; color: #333; font-size: 13px; letter-spacing: 2px; }
+.hint { font-size: 10px; color: #555; margin-bottom: 10px; letter-spacing: 1px; }
+.hint a { color: #666; cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="brand">Iron Log</div>
+      <div class="title">CARNET D'ENTRAÎNEMENT</div>
+    </div>
+    <div class="date-text" id="dateEl"></div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" id="btn-log" onclick="showPage('log')">Séance</button>
+    <button class="nav-btn" id="btn-history" onclick="showPage('history')">Historique</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- LOG PAGE -->
+<div class="page active" id="page-log">
+
+  <!-- Days -->
+  <div class="section">
+    <div class="label">Jour</div>
+    <div class="pill-row" id="day-pills"></div>
+  </div>
+
+  <!-- Groups -->
+  <div class="section" id="section-groups" style="display:none">
+    <div class="label">Groupe musculaire</div>
+    <div class="pill-row" id="group-pills"></div>
+  </div>
+
+  <!-- Machines -->
+  <div class="section" id="section-machines" style="display:none">
+    <div class="label">Machine / Exercice</div>
+    <div class="chip-row" id="chip-row"></div>
+    <div class="hint" id="del-hint" style="display:none">
+      Clique ✕ pour confirmer · <a onclick="cancelDel()">Annuler</a>
+    </div>
+    <input class="text-inp" id="custom-inp" placeholder="Tape le nom de l'exercice..." oninput="onCustomInput()">
+  </div>
+
+  <!-- Sets -->
+  <div class="section" id="section-sets" style="display:none">
+    <div class="label">Séries — <span id="machine-label" style="color:#c8a96e;font-weight:normal;text-transform:none;letter-spacing:0;font-size:12px"></span></div>
+    <div id="sets-container"></div>
+    <button class="btn-dashed" onclick="addSet()">+ SÉRIE</button>
+    <button class="btn-save" id="save-btn" onclick="logSet()">ENREGISTRER</button>
+  </div>
+
+  <!-- Today -->
+  <div class="section" id="section-today" style="display:none">
+    <div class="label" id="today-label"></div>
+    <div id="today-entries"></div>
+  </div>
+
+</div>
+
+<!-- HISTORY PAGE -->
+<div class="page" id="page-history">
+  <div id="history-content"></div>
+</div>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────
+const SCHEDULE = {
+  Mardi:    ["Triceps","Pectoraux","Épaules"],
+  Jeudi:    ["Biceps","Jambes","Dos"],
+  Samedi:   ["Triceps","Pectoraux","Épaules"],
+  Dimanche: ["Biceps","Jambes","Dos"],
+};
+const DAYS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+
+function todayName() { return DAYS[[6,0,1,2,3,4,5][new Date().getDay()]]; }
+function todayKey()  { return new Date().toISOString().slice(0,10) + "_" + st.day; }
+
+function loadLS(k, def) { try { return JSON.parse(localStorage.getItem(k)) || def; } catch { return def; } }
+function saveLS(k, v)   { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+
+const st = {
+  day:      todayName(),
+  group:    null,
+  ex:       null,       // selected saved machine
+  deleting: null,       // machine being deleted
+  sets:     [{kg:"",reps:""}],
+  sessions: loadLS("il_sessions", {}),
+  machines: loadLS("il_machines", {}),
+};
+
+// ── Toast ─────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, ok=true) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "show" + (ok ? "" : " err");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 2000);
+}
+
+// ── Page switch ───────────────────────────────────────────────────────
+function showPage(p) {
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+  document.getElementById("page-" + p).classList.add("active");
+  document.getElementById("btn-log").classList.toggle("active", p==="log");
+  document.getElementById("btn-history").classList.toggle("active", p==="history");
+  if (p === "history") renderHistory();
+}
+
+// ── Days ──────────────────────────────────────────────────────────────
+function renderDays() {
+  const c = document.getElementById("day-pills");
+  c.innerHTML = "";
+  DAYS.forEach(d => {
+    const b = document.createElement("button");
+    b.className = "pill" + (st.day===d ? " sel-blue" : SCHEDULE[d] ? "" : " dim");
+    b.textContent = d.slice(0,3).toUpperCase();
+    b.onclick = () => selectDay(d);
+    c.appendChild(b);
+  });
+}
+
+function selectDay(d) {
+  st.day = d; st.group = null; st.ex = null; st.deleting = null;
+  renderDays();
+  const groups = SCHEDULE[d] || [];
+  const sg = document.getElementById("section-groups");
+  if (groups.length) { sg.style.display = ""; renderGroups(); } else { sg.style.display = "none"; }
+  document.getElementById("section-machines").style.display = "none";
+  document.getElementById("section-sets").style.display = "none";
+  renderToday();
+}
+
+// ── Groups ────────────────────────────────────────────────────────────
+function renderGroups() {
+  const c = document.getElementById("group-pills");
+  c.innerHTML = "";
+  (SCHEDULE[st.day]||[]).forEach(g => {
+    const b = document.createElement("button");
+    b.className = "pill" + (st.group===g ? " sel-orange" : "");
+    b.textContent = g;
+    b.onclick = () => selectGroup(g);
+    c.appendChild(b);
+  });
+}
+
+function selectGroup(g) {
+  st.group = g; st.ex = null; st.deleting = null;
+  renderGroups();
+  renderMachines();
+  document.getElementById("section-machines").style.display = "";
+  document.getElementById("custom-inp").value = "";
+  updateSetsSection();
+}
+
+// ── Machines ──────────────────────────────────────────────────────────
+function renderMachines() {
+  const chips = document.getElementById("chip-row");
+  chips.innerHTML = "";
+  const list = st.machines[st.group] || [];
+  list.forEach(m => {
+    const wrap = document.createElement("div");
+    wrap.className = "chip";
+
+    const btn = document.createElement("button");
+    btn.className = "chip-btn" + (st.ex===m ? " sel" : st.deleting===m ? " del" : "");
+    btn.textContent = m;
+    btn.onclick = () => { if (st.deleting===m) return; selectEx(m); };
+
+    if (st.deleting === m) {
+      const conf = document.createElement("button");
+      conf.className = "chip-confirm";
+      conf.textContent = "✕";
+      conf.onclick = () => confirmDel(m);
+      wrap.appendChild(btn);
+      wrap.appendChild(conf);
+    } else {
+      const x = document.createElement("button");
+      x.className = "chip-x";
+      x.textContent = "×";
+      x.onclick = (e) => { e.stopPropagation(); startDel(m); };
+      wrap.appendChild(btn);
+      wrap.appendChild(x);
+    }
+    chips.appendChild(wrap);
+  });
+
+  document.getElementById("del-hint").style.display = st.deleting ? "" : "none";
+  const inp = document.getElementById("custom-inp");
+  inp.placeholder = list.length===0 ? "Tape le nom de l'exercice..." : "Ou tape un nouveau nom...";
+}
+
+function selectEx(m) {
+  st.ex = m;
+  document.getElementById("custom-inp").value = "";
+  renderMachines();
+  updateSetsSection();
+}
+
+function onCustomInput() {
+  st.ex = null;
+  // just update label without full re-render
+  const val = document.getElementById("custom-inp").value.trim();
+  document.getElementById("machine-label").textContent = val;
+  if (val) {
+    document.getElementById("section-sets").style.display = "";
+  } else if (!st.ex) {
+    document.getElementById("section-sets").style.display = "none";
+  }
+}
+
+function startDel(m)   { st.deleting = m; renderMachines(); }
+function cancelDel()   { st.deleting = null; renderMachines(); }
+function confirmDel(m) {
+  st.machines[st.group] = (st.machines[st.group]||[]).filter(x=>x!==m);
+  saveLS("il_machines", st.machines);
+  if (st.ex===m) { st.ex=null; updateSetsSection(); }
+  st.deleting = null;
+  renderMachines();
+  toast("Supprimé");
+}
+
+// ── Sets ──────────────────────────────────────────────────────────────
+function updateSetsSection() {
+  const name = document.getElementById("custom-inp")?.value?.trim() || st.ex || "";
+  const sec = document.getElementById("section-sets");
+  if (!name) { sec.style.display = "none"; return; }
+  sec.style.display = "";
+  document.getElementById("machine-label").textContent = name;
+  renderSetRows();
+}
+
+function renderSetRows() {
+  const c = document.getElementById("sets-container");
+  c.innerHTML = "";
+  st.sets.forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "set-row";
+
+    const num = document.createElement("div");
+    num.className = "set-num";
+    num.textContent = i+1;
+
+    const kg = document.createElement("input");
+    kg.className = "num-inp";
+    kg.type = "number";
+    kg.inputMode = "decimal";
+    kg.placeholder = "KG";
+    kg.value = s.kg;
+    kg.oninput = () => { st.sets[i].kg = kg.value; };
+
+    const sep = document.createElement("span");
+    sep.className = "sep";
+    sep.textContent = "×";
+
+    const reps = document.createElement("input");
+    reps.className = "num-inp";
+    reps.type = "number";
+    reps.inputMode = "numeric";
+    reps.placeholder = "Reps";
+    reps.value = s.reps;
+    reps.oninput = () => { st.sets[i].reps = reps.value; };
+
+    row.appendChild(num);
+    row.appendChild(kg);
+    row.appendChild(sep);
+    row.appendChild(reps);
+
+    if (st.sets.length > 1) {
+      const rm = document.createElement("button");
+      rm.className = "rm-set";
+      rm.textContent = "×";
+      rm.onclick = () => removeSet(i);
+      row.appendChild(rm);
+    }
+
+    c.appendChild(row);
+  });
+}
+
+function addSet() {
+  st.sets.push({kg: st.sets[st.sets.length-1].kg, reps:""});
+  renderSetRows();
+}
+
+function removeSet(i) {
+  st.sets.splice(i,1);
+  renderSetRows();
+}
+
+function logSet() {
+  const name = document.getElementById("custom-inp")?.value?.trim() || st.ex;
+  if (!st.group || !name) { toast("Choisis un exercice", false); return; }
+  if (st.sets.some(s => !s.kg || !s.reps)) { toast("Remplis kg et reps !", false); return; }
+
+  // Save machine if new
+  const existing = st.machines[st.group] || [];
+  if (!existing.includes(name)) {
+    st.machines[st.group] = [...existing, name];
+    saveLS("il_machines", st.machines);
+  }
+
+  const key = todayKey();
+  if (!st.sessions[key]) st.sessions[key] = [];
+  st.sessions[key].push({
+    machine: name,
+    sets: st.sets.map(s => ({kg: parseFloat(s.kg), reps: parseInt(s.reps)})),
+    group: st.group,
+    time: new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),
+  });
+
+  const ok = saveLS("il_sessions", st.sessions);
+  if (ok) toast("✓ Enregistré !");
+  else    toast("Erreur sauvegarde", false);
+
+  // Reset sets, keep machine selected
+  st.ex = name;
+  st.sets = [{kg:"", reps:""}];
+  document.getElementById("custom-inp").value = "";
+  renderMachines();
+  renderSetRows();
+  document.getElementById("machine-label").textContent = name;
+  renderToday();
+
+  // Flash button
+  const btn = document.getElementById("save-btn");
+  btn.classList.add("ok");
+  btn.textContent = "✓ Enregistré";
+  setTimeout(() => { btn.classList.remove("ok"); btn.textContent = "ENREGISTRER"; }, 1400);
+}
+
+// ── Today recap ───────────────────────────────────────────────────────
+function renderToday() {
+  const entries = st.sessions[todayKey()] || [];
+  const sec = document.getElementById("section-today");
+  if (!entries.length) { sec.style.display = "none"; return; }
+  sec.style.display = "";
+  document.getElementById("today-label").textContent = `Séance du jour (${entries.length})`;
+  const c = document.getElementById("today-entries");
+  c.innerHTML = "";
+  entries.forEach((e, i) => {
+    const card = document.createElement("div");
+    card.className = "ecard";
+    card.innerHTML = `
+      <div class="ehead">
+        <span class="ename">${e.machine}</span>
+        <div class="emeta">
+          <span class="etime">${e.time}</span>
+          <button class="edel" onclick="deleteEntry(${i})">×</button>
+        </div>
+      </div>
+      <div class="stags">${e.sets.map(s=>`<span class="stag">${s.kg}kg × ${s.reps}</span>`).join("")}</div>
+    `;
+    c.appendChild(card);
+  });
+}
+
+function deleteEntry(i) {
+  const key = todayKey();
+  st.sessions[key].splice(i,1);
+  if (!st.sessions[key].length) delete st.sessions[key];
+  saveLS("il_sessions", st.sessions);
+  renderToday();
+}
+
+// ── History ───────────────────────────────────────────────────────────
+function renderHistory() {
+  const c = document.getElementById("history-content");
+  const keys = Object.keys(st.sessions).sort().reverse();
+  if (!keys.length) { c.innerHTML = `<div class="empty">AUCUN HISTORIQUE</div>`; return; }
+  c.innerHTML = "";
+  keys.forEach(key => {
+    const [date, day] = key.split("_");
+    const entries = st.sessions[key];
+    const groups = [...new Set(entries.map(e=>e.group))].filter(Boolean);
+    const block = document.createElement("div");
+    block.className = "hblock";
+    let h = `<div class="hhead">
+      <span class="hday">${(day||"").toUpperCase()}</span>
+      <span class="hdate">${new Date(date).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}</span>
+    </div>`;
+    groups.forEach(g => {
+      h += `<div class="hgroup">${g}</div>`;
+      entries.filter(e=>e.group===g).forEach(e => {
+        h += `<div class="hrow">
+          <span class="hmachine">${e.machine}</span>
+          <div class="hsets">${e.sets.map(s=>`<span class="hset">${s.kg}×${s.reps}</span>`).join("")}</div>
+        </div>`;
+      });
+    });
+    block.innerHTML = h;
+    c.appendChild(block);
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+document.getElementById("dateEl").textContent =
+  new Date().toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
+
+renderDays();
+// Auto-select today's groups if workout day
+if (SCHEDULE[st.day]) {
+  document.getElementById("section-groups").style.display = "";
+  renderGroups();
+}
+renderToday();
+</script>
+</body>
+</html>
